@@ -18,8 +18,10 @@ function shell(script, env = {}) {
     return execFileSync(powershell, ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command',
       "$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); " + script],
     { windowsHide:true, encoding:'utf8', timeout:10000, env:{ ...process.env, ...env }, stdio:['ignore','pipe','pipe'] }).trim();
-  } catch {
-    throw Error('无法访问 Windows 启动快捷方式，请检查当前用户的权限及 Windows Script Host 是否可用。');
+  } catch (error) {
+    const detail = error.stderr?.trim().split(/\r?\n/)[0] || error.code;
+    throw Error('无法访问 Windows 启动快捷方式，请检查当前用户的权限及 Windows Script Host 是否可用。' +
+      (detail ? '\n' + detail : ''), { cause:error });
   }
 }
 
