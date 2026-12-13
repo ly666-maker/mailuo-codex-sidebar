@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: windows-latest
+    runs-on: windows-2022
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -21,7 +21,18 @@ jobs:
         with:
           node-version: '24'
       - run: npm test
+        shell: cmd
         env:
           # Use a full path so native Windows APIs and Node resolve fixtures identically.
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
+      - name: Check Windows shortcut support on failure
+        if: failure()
+        shell: powershell
+        run: |
+          $path = Join-Path $env:RUNNER_TEMP '脉络 - Codex 自动侧栏.lnk'
+          $shell = New-Object -ComObject WScript.Shell
+          $link = $shell.CreateShortcut($path)
+          $link.TargetPath = (Get-Command node.exe).Source
+          $link.Save()
+          Get-Item -LiteralPath $path
