@@ -33,7 +33,12 @@ function startupFile() {
 }
 
 // The shortcut is visible in the user's Startup folder. Only the two console windows are hidden.
-function shortcut(file, create) {
+function shortcut(file, create = false) {
+  if (!create) {
+    const existing = stat(file);
+    if (!existing) return 'absent';
+    if (!existing.isFile()) return 'conflict';
+  }
   // PowerShell accepts curly single quotes as delimiters as well.
   const quote = text => "'" + text.replace(/['‘’‚‛]/g, '$&$&') + "'";
   const command = [
@@ -43,37 +48,40 @@ function shortcut(file, create) {
       ' -ArgumentList ([string]::Concat([char]34,' + quote(watcher) + ',[char]34))'
   ].join('; ');
   const args = '-NoProfile -NonInteractive -WindowStyle Hidden -Command "' + command + '"';
+  // WScript.Shell can corrupt Unicode paths and arguments. Use it only to
+  // create a temporary link, then read and write its fields through ShellLink.
   return shell(`
-    $shell = New-Object -ComObject WScript.Shell
-    $link = $shell.CreateShortcut($env:ML_LINK)
+    $folder = (New-Object -ComObject Shell.Application).NameSpace([IO.Path]::GetDirectoryName($env:ML_LINK))
+    $filename = [IO.Path]::GetFileName($env:ML_LINK)
     if ($env:ML_CREATE -eq '1') {
-      $link.TargetPath = $env:ML_EXE
+      $stub = (New-Object -ComObject WScript.Shell).CreateShortcut($env:ML_LINK)
+      $stub.TargetPath = $env:ML_EXE
+      $stub.Save()
+      $link = $folder.ParseName($filename).GetLink
+      $link.Path = $env:ML_EXE
       $link.Arguments = $env:ML_ARGS
       $link.Description = 'Codex Mailuo - automatic sidebar'
       $link.WorkingDirectory = $env:ML_ROOT
-      $link.WindowStyle = 7
+      $link.ShowCommand = 7
       $link.Save()
-      $link = $shell.CreateShortcut($env:ML_LINK)
     }
-    if ($link.TargetPath -eq $env:ML_EXE -and $link.Arguments -ceq $env:ML_ARGS -and
+    $item = $folder.ParseName($filename)
+    $link = $item.GetLink
+    # The ShellLink Arguments getter returns only the first 259 characters.
+    $arguments = $item.ExtendedProperty('System.Link.Arguments')
+    if ($link.Path -eq $env:ML_EXE -and $arguments -ceq $env:ML_ARGS -and
         $link.Description -ceq 'Codex Mailuo - automatic sidebar' -and
-        $link.WorkingDirectory -eq $env:ML_ROOT -and $link.WindowStyle -eq 7) {
+        $link.WorkingDirectory -eq $env:ML_ROOT -and $link.ShowCommand -eq 7) {
       'owned'
     } else {
       'conflict'
     }`, { ML_LINK:file, ML_ROOT:root, ML_EXE:powershell, ML_ARGS:args, ML_CREATE:create ? '1' : '0' });
 }
 
-// WScript.Shell can replace Chinese filenames with '?' on non-Chinese Windows.
-// Only Node handles the user-facing name, both when installing and when verifying.
-function stagedShortcut(file, create) {
+function installShortcut(file) {
   const stage = mkdtempSync(join(tmpdir(), 'mailuo-link-'));
   const temp = join(stage, 'mailuo.lnk');
   try {
-    if (!create) {
-      copyFileSync(file, temp, constants.COPYFILE_EXCL);
-      return shortcut(temp, false);
-    }
     if (shortcut(temp, true) !== 'owned') throw Error('启动快捷方式验证失败。');
     mkdirSync(dirname(file), {recursive:true});
     copyFileSync(temp, file, constants.COPYFILE_EXCL);
@@ -123,9 +131,8 @@ async function startWatcher() {
 }
 
 function checkedShortcut(file) {
-  const existing = stat(file);
-  if (!existing) return 'absent';
-  if (existing.isFile() && stagedShortcut(file, false) === 'owned') return 'owned';
+  const state = shortcut(file);
+  if (state === 'absent' || state === 'owned') return state;
   throw Error('同名启动项不属于当前安装或已修改，已保留 ' + file);
 }
 
@@ -133,7 +140,7 @@ export async function enableAuto() {
   const file = startupFile();
   if (!stat(watcher)?.isFile()) throw Error('项目缺少 scripts/watch.mjs。');
   const fresh = checkedShortcut(file) === 'absent';
-  if (fresh) stagedShortcut(file, true);
+  if (fresh) installShortcut(file);
   try {
     await startWatcher();
   } catch (error) {

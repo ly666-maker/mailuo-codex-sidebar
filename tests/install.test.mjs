@@ -9,7 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 const windows = { skip:process.platform !== 'win32' };
 
 function fixture(t) {
-  const root = mkdtempSync(join(tmpdir(), "mailuo-安装 & 'test-"));
+  const root = mkdtempSync(join(tmpdir(), "mailuo-安装 🚲 & 'test-"));
   const home = join(root, 'codex');
   const data = join(root, 'runtime');
   const startup = join(root, 'startup');
