@@ -33,12 +33,7 @@ function startupFile() {
 }
 
 // The shortcut is visible in the user's Startup folder. Only the two console windows are hidden.
-function shortcut(file, create = false) {
-  if (!create) {
-    const existing = stat(file);
-    if (!existing) return 'absent';
-    if (!existing.isFile()) return 'conflict';
-  }
+function shortcut(file, create) {
   // PowerShell accepts curly single quotes as delimiters as well.
   const quote = text => "'" + text.replace(/['‘’‚‛]/g, '$&$&') + "'";
   const command = [
@@ -69,10 +64,16 @@ function shortcut(file, create = false) {
     }`, { ML_LINK:file, ML_ROOT:root, ML_EXE:powershell, ML_ARGS:args, ML_CREATE:create ? '1' : '0' });
 }
 
-function installShortcut(file) {
+// WScript.Shell can replace Chinese filenames with '?' on non-Chinese Windows.
+// Only Node handles the user-facing name, both when installing and when verifying.
+function stagedShortcut(file, create) {
   const stage = mkdtempSync(join(tmpdir(), 'mailuo-link-'));
-  const temp = join(stage, name);
+  const temp = join(stage, 'mailuo.lnk');
   try {
+    if (!create) {
+      copyFileSync(file, temp, constants.COPYFILE_EXCL);
+      return shortcut(temp, false);
+    }
     if (shortcut(temp, true) !== 'owned') throw Error('启动快捷方式验证失败。');
     mkdirSync(dirname(file), {recursive:true});
     copyFileSync(temp, file, constants.COPYFILE_EXCL);
@@ -122,8 +123,9 @@ async function startWatcher() {
 }
 
 function checkedShortcut(file) {
-  const state = shortcut(file);
-  if (state === 'absent' || state === 'owned') return state;
+  const existing = stat(file);
+  if (!existing) return 'absent';
+  if (existing.isFile() && stagedShortcut(file, false) === 'owned') return 'owned';
   throw Error('同名启动项不属于当前安装或已修改，已保留 ' + file);
 }
 
@@ -131,7 +133,7 @@ export async function enableAuto() {
   const file = startupFile();
   if (!stat(watcher)?.isFile()) throw Error('项目缺少 scripts/watch.mjs。');
   const fresh = checkedShortcut(file) === 'absent';
-  if (fresh) installShortcut(file);
+  if (fresh) stagedShortcut(file, true);
   try {
     await startWatcher();
   } catch (error) {
