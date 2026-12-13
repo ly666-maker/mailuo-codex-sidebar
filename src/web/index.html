@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>脉络 · 对话侧栏</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="toolbar">
+      <button id="home" title="回到顶部" aria-label="脉络，回到顶部">
+        <img src="/icon.svg" width="20" height="20" alt=""><b>脉络</b>
+      </button>
+      <span id="project"></span>
+      <span id="status" role="status">连接中</span>
+      <button id="pin" hidden></button>
+    </div>
+    <nav id="navigation" aria-label="对话导航" hidden></nav>
+  </header>
+  <div id="notice" hidden role="alert"></div>
+  <main>
+    <div id="reading">
+      <div id="heading"><p class="waiting">正在读取本地对话…</p></div>
+      <div id="progress"></div>
+      <div id="tasks"></div>
+      <div id="focus"></div>
+      <div id="goal"></div>
+      <div id="history"></div>
+      <div id="files"></div>
+    </div>
+    <aside id="linked" aria-label="项目对话">
+      <div id="matches"></div>
+      <div id="others"></div>
+    </aside>
+    <footer></footer>
+  </main>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

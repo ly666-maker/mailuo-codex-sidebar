@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+
+# Keep the Windows launcher and byte-checked templates identical in clones and ZIPs.
+*.cmd -text whitespace=cr-at-eol
+integration/mailuo/SKILL.md -text whitespace=cr-at-eol
+integration/mailuo/agents/openai.yaml -text whitespace=cr-at-eol

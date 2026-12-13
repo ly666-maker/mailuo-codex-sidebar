@@ -1,0 +1,27 @@
+{
+  "name": "mailuo-codex-sidebar",
+  "private": true,
+  "version": "1.2.0",
+  "type": "module",
+  "description": "脉络 · Codex 本地对话侧栏",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ly666-maker/mailuo-codex-sidebar.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ly666-maker/mailuo-codex-sidebar/issues"
+  },
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "setup": "node scripts/skill.mjs",
+    "auto:on": "node scripts/auto.mjs on",
+    "auto:off": "node scripts/auto.mjs off",
+    "auto:status": "node scripts/auto.mjs status",
+    "start": "node scripts/open.mjs --browser",
+    "panel": "node scripts/open.mjs",
+    "stop": "node scripts/stop.mjs",
+    "skill": "node scripts/skill.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:ui": "node tests/ui.mjs"
+  }
+}

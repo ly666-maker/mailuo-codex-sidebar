@@ -1,0 +1,4 @@
+interface:
+  display_name: "脉络 · 对话侧栏"
+  short_description: "在 Codex 右侧回顾当前对话、跟踪进展并查看同项目对话的关联依据"
+  default_prompt: "用 $mailuo 打开当前对话的脉络侧栏。"
